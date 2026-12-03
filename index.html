@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --calc-bg: #1e1e1e;
+      --display-bg: #252525;
+      --text: #ffffff;
+      --text-muted: #9e9e9e;
+      --btn-num: #2d2d2d;
+      --btn-num-hover: #3a3a3a;
+      --btn-op: #ff9f0a;
+      --btn-op-hover: #ffb340;
+      --btn-util: #424242;
+      --btn-util-hover: #525252;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .calculator {
+      background-color: var(--calc-bg);
+      width: 320px;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .display {
+      background-color: var(--display-bg);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: right;
+      margin-bottom: 20px;
+      word-wrap: break-word;
+      word-break: break-all;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .previous-operand {
+      color: var(--text-muted);
+      font-size: 1rem;
+      min-height: 1.2rem;
+    }
+
+    .current-operand {
+      font-size: 2.2rem;
+      font-weight: 500;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      font-size: 1.3rem;
+      font-weight: 500;
+      color: var(--text);
+      height: 60px;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.05s;
+      user-select: none;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-num {
+      background-color: var(--btn-num);
+    }
+    .btn-num:hover {
+      background-color: var(--btn-num-hover);
+    }
+
+    .btn-util {
+      background-color: var(--btn-util);
+    }
+    .btn-util:hover {
+      background-color: var(--btn-util-hover);
+    }
+
+    .btn-op {
+      background-color: var(--btn-op);
+      color: #fff;
+    }
+    .btn-op:hover {
+      background-color: var(--btn-op-hover);
+    }
+
+    .span-two {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calculator">
+    <div class="display">
+      <div class="previous-operand" id="previous"></div>
+      <div class="current-operand" id="current">0</div>
+    </div>
+    <div class="buttons">
+      <button class="btn-util span-two" data-action="clear">AC</button>
+      <button class="btn-util" data-action="delete">DEL</button>
+      <button class="btn-op" data-operator="÷">÷</button>
+
+      <button class="btn-num" data-number="7">7</button>
+      <button class="btn-num" data-number="8">8</button>
+      <button class="btn-num" data-number="9">9</button>
+      <button class="btn-op" data-operator="×">×</button>
+
+      <button class="btn-num" data-number="4">4</button>
+      <button class="btn-num" data-number="5">5</button>
+      <button class="btn-num" data-number="6">6</button>
+      <button class="btn-op" data-operator="-">-</button>
+
+      <button class="btn-num" data-number="1">1</button>
+      <button class="btn-num" data-number="2">2</button>
+      <button class="btn-num" data-number="3">3</button>
+      <button class="btn-op" data-operator="+">+</button>
+
+      <button class="btn-num span-two" data-number="0">0</button>
+      <button class="btn-num" data-number=".">.</button>
+      <button class="btn-op" data-action="equals">=</button>
+    </div>
+  </div>
+
+  <script>
+    const previousText = document.getElementById('previous');
+    const currentText = document.getElementById('current');
+
+    let currentOperand = '0';
+    let previousOperand = '';
+    let operation = undefined;
+    let shouldResetScreen = false;
+
+    function updateDisplay() {
+      currentText.innerText = formatNumber(currentOperand);
+      if (operation != null) {
+        previousText.innerText = `${formatNumber(previousOperand)} ${operation}`;
+      } else {
+        previousText.innerText = '';
+      }
+    }
+
+    function formatNumber(number) {
+      if (number === 'Error') return number;
+      const stringNumber = number.toString();
+      const integerDigits = parseFloat(stringNumber.split('.')[0]);
+      const decimalDigits = stringNumber.split('.')[1];
+      let integerDisplay;
+      if (isNaN(integerDigits)) {
+        integerDisplay = '';
+      } else {
+        integerDisplay = integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+      }
+      if (decimalDigits != null) {
+        return `${integerDisplay}.${decimalDigits}`;
+      } else {
+        return integerDisplay;
+      }
+    }
+
+    function appendNumber(number) {
+      if (currentOperand === 'Error') clear();
+      if (shouldResetScreen) {
+        currentOperand = '';
+        shouldResetScreen = false;
+      }
+      if (number === '.' && currentOperand.includes('.')) return;
+      if (currentOperand === '0' && number !== '.') {
+        currentOperand = number;
+      } else {
+        currentOperand += number;
+      }
+      updateDisplay();
+    }
+
+    function chooseOperation(op) {
+      if (currentOperand === 'Error') return;
+      if (currentOperand === '' && previousOperand !== '') {
+        operation = op;
+        updateDisplay();
+        return;
+      }
+      if (previousOperand !== '') {
+        compute();
+      }
+      operation = op;
+      previousOperand = currentOperand;
+      currentOperand = '';
+      updateDisplay();
+    }
+
+    function compute() {
+      let computation;
+      const prev = parseFloat(previousOperand);
+      const current = parseFloat(currentOperand);
+      if (isNaN(prev) || isNaN(current)) return;
+
+      switch (operation) {
+        case '+':
+          computation = prev + current;
+          break;
+        case '-':
+          computation = prev - current;
+          break;
+        case '×':
+          computation = prev * current;
+          break;
+        case '÷':
+          if (current === 0) {
+            currentOperand = 'Error';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+            return;
+          }
+          computation = prev / current;
+          break;
+        default:
+          return;
+      }
+
+      // Fix floating point precision issues (e.g., 0.1 + 0.2)
+      currentOperand = Math.round(computation * 1e10) / 1e10;
+      operation = undefined;
+      previousOperand = '';
+      shouldResetScreen = true;
+      updateDisplay();
+    }
+
+    function clear() {
+      currentOperand = '0';
+      previousOperand = '';
+      operation = undefined;
+      updateDisplay();
+    }
+
+    function deleteNumber() {
+      if (currentOperand === 'Error' || shouldResetScreen) {
+        clear();
+        return;
+      }
+      currentOperand = currentOperand.toString().slice(0, -1);
+      if (currentOperand === '' || currentOperand === '-') {
+        currentOperand = '0';
+      }
+      updateDisplay();
+    }
+
+    // Button Event Listeners
+    document.querySelectorAll('[data-number]').forEach(button => {
+      button.addEventListener('click', () => appendNumber(button.dataset.number));
+    });
+
+    document.querySelectorAll('[data-operator]').forEach(button => {
+      button.addEventListener('click', () => chooseOperation(button.dataset.operator));
+    });
+
+    document.querySelector('[data-action="equals"]').addEventListener('click', compute);
+    document.querySelector('[data-action="clear"]').addEventListener('click', clear);
+    document.querySelector('[data-action="delete"]').addEventListener('click', deleteNumber);
+
+    // Keyboard Support
+    window.addEventListener('keydown', e => {
+      if ((e.key >= '0' && e.key <= '9') || e.key === '.') appendNumber(e.key);
+      if (e.key === '=' || e.key === 'Enter') {
+        e.preventDefault();
+        compute();
+      }
+      if (e.key === 'Backspace') deleteNumber();
+      if (e.key === 'Escape') clear();
+      if (e.key === '+' || e.key === '-') chooseOperation(e.key);
+      if (e.key === '*') chooseOperation('×');
+      if (e.key === '/') {
+        e.preventDefault();
+        chooseOperation('÷');
+      }
+    });
+  </script>
+</body>
+</html>
